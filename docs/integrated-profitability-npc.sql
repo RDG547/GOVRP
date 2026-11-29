@@ -197,14 +197,14 @@ BEGIN
  d:=replace(d,$s$'balance_model','observed_sales_variable_overhead_v1'$s$,$s$'balance_model','observed_sales_variable_overhead_v1','profitability_model','integrated_profitability_v1','margin_limited',margin_limited$s$);
  EXECUTE d;
  d:=pg_get_functiondef('private.adjust_population_company(uuid,numeric)'::regprocedure);
- old:='and sold_ratio>.65 then';
+ old:='and headcount<least(1000,kind.min_employees*20) and sold_ratio>.65 then';
  IF strpos(d,old)=0 THEN RAISE EXCEPTION 'NPC expansion condition changed';END IF;
- d:=replace(d,old,$s$and sold_ratio>.65
+ d:=replace(d,old,$s$and headcount<least(1000,kind.min_employees*20) and sold_ratio>.65
   and EXISTS(SELECT 1 FROM public.business_recipes r WHERE r.business_type_id=kind.id
     AND private.company_observed_sales(b.id,r.output_resource,current_date)/7>=kind.base_daily_capacity*r.output_quantity*greatest(1,headcount)/greatest(1,kind.min_employees)*.55
     AND private.company_entry_demand(r.output_resource,current_date)>0)
   and p_net>role.base_weekly_salary then$s$);
- d:=replace(d,'headcount>greatest(1,floor(kind.min_employees*.5))',$s$headcount>CASE WHEN b.metadata->>'startup_model'='integrated_profitability_v1' THEN 1 ELSE greatest(1,floor(kind.min_employees*.5)) END$s$);
+ d:=replace(d,'headcount>greatest(1,floor(kind.min_employees*.5))',$s$headcount>(CASE WHEN b.metadata->>'startup_model'='integrated_profitability_v1' THEN 1 ELSE greatest(1,floor(kind.min_employees*.5)) END)$s$);
  EXECUTE d;
  d:=pg_get_functiondef('public.get_company_management(uuid)'::regprocedure);
  old:=$s$jsonb_build_object('workforce_diagnostic',private.player_company_financial_diagnostic(b.id))$s$;
