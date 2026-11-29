@@ -165,7 +165,7 @@ BEGIN
  d:=replace(d,$s$'capital_source','population_savings')) RETURNING$s$,$s$'capital_source','population_savings','startup_plan',startup,'startup_model','integrated_profitability_v1')) RETURNING$s$);
  d:=replace(d,'FOR workers IN 1..kind.min_employees LOOP',$s$FOR workers IN 1..(startup->>'staff')::int LOOP$s$);
  d:=replace(d,'SET employees=kind.min_employees,market_value=candidate.capital_required',$s$SET employees=(startup->>'staff')::int,market_value=candidate.capital_required$s$);
- d:=replace(d,$s$price_multiplier=(private.economy_sector_viability(kind.id,b.region_code)->>'suggested_price_multiplier')::numeric$s$,$s$price_multiplier=(startup->>'price_multiplier')::numeric$s$);
+ d:=replace(d,$s$price_multiplier=(private.economy_sector_viability(kind.id,candidate.region_code)->>'suggested_price_multiplier')::numeric$s$,$s$price_multiplier=(startup->>'price_multiplier')::numeric$s$);
  IF strpos(d,$s$price_multiplier=(startup->>'price_multiplier')::numeric$s$)=0 OR strpos(d,$s$FOR workers IN 1..(startup->>'staff')::int$s$)=0 OR strpos(d,$s$'startup_plan',startup$s$)=0 THEN RAISE EXCEPTION 'NPC integration incomplete';END IF;
  EXECUTE d;
  d:=pg_get_functiondef('private.simulate_company_day(uuid,date)'::regprocedure);
