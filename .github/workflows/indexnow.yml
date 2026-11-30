@@ -1,0 +1,29 @@
+name: IndexNow (Bing) - páginas públicas
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/seo-pages.mjs'
+      - 'tools/generate-seo.mjs'
+      - 'index.html'
+      - 'public/robots.txt'
+      - 'public/constituicao-govrp.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+jobs:
+  notify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Espera o deploy do Vercel publicar a chave e então envia as URLs.
+      - run: sleep 90 && node tools/indexnow.mjs --wait
