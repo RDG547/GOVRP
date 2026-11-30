@@ -1,4 +1,5 @@
 {
+  "buildCommand": "npm run build",
   "crons": [
     {
       "path": "/api/businesses/process-balances",
@@ -30,8 +31,64 @@
       "destination": "/api/elections/[action]?action=:action"
     },
     {
+      "source": "/about",
+      "destination": "/seo-about.html"
+    },
+    {
+      "source": "/country-info",
+      "destination": "/seo-country-info.html"
+    },
+    {
+      "source": "/tutorial",
+      "destination": "/seo-tutorial.html"
+    },
+    {
+      "source": "/faq",
+      "destination": "/seo-faq.html"
+    },
+    {
+      "source": "/docs",
+      "destination": "/seo-docs.html"
+    },
+    {
+      "source": "/community",
+      "destination": "/seo-community.html"
+    },
+    {
+      "source": "/updates",
+      "destination": "/seo-updates.html"
+    },
+    {
+      "source": "/planos",
+      "destination": "/seo-planos.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/seo-register.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/seo-support.html"
+    },
+    {
+      "source": "/support-us",
+      "destination": "/seo-support-us.html"
+    },
+    {
+      "source": "/donation",
+      "destination": "/seo-donation.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/seo-terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/seo-privacy.html"
+    },
+    {
       "source": "/((?!api(?:/|$)).*)",
-      "destination": "/index.html"
+      "destination": "/seo-private.html"
     }
   ],
   "functions": {

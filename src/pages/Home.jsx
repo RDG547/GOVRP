@@ -52,8 +52,8 @@ const Home = () => {
   return (
     <>
       <Helmet>
-        <title>GOV.RP - Ecossistema de Roleplay Político</title>
-        <meta name="description" content="O ecossistema mais completo para roleplay político. Conecte-se, governe e construa o futuro do seu país virtual com nossos serviços integrados." />
+        <title>GOV.RP - Roleplay Político Online no Brasil</title>
+        <meta name="description" content="Crie seu cidadão, vote, legisle e governe no GOV.RP, um roleplay político persistente com economia, justiça, partidos e eleições no Brasil virtual." />
       </Helmet>
 
       <div className="w-full">
