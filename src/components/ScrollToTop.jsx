@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronUp } from 'lucide-react';
 
-const ScrollToTop = () => {
+const ScrollToTop = ({ children }) => {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -31,7 +31,9 @@ const ScrollToTop = () => {
   };
 
   return (
-    <AnimatePresence>
+    <div className={`pointer-events-none fixed z-[45] flex flex-col items-end gap-3 ${isVisible ? 'bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-8' : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-3 md:bottom-5 md:right-5'}`}>
+      {children}
+      <AnimatePresence initial={false}>
       {isVisible && (
         <motion.button
           initial={{ opacity: 0, scale: 0 }}
@@ -43,12 +45,13 @@ const ScrollToTop = () => {
           aria-label="Voltar ao topo"
           title="Voltar ao topo"
           onClick={scrollToTop}
-          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[45] p-3 md:bottom-8 md:right-8 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 pulse-glow"
+          className="pointer-events-auto shrink-0 p-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 pulse-glow"
         >
           <ChevronUp className="w-6 h-6" />
         </motion.button>
       )}
-    </AnimatePresence>
+      </AnimatePresence>
+    </div>
   );
 };
 

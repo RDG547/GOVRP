@@ -12,7 +12,8 @@ const MentionEditor = forwardRef(function MentionEditor({ value, onChange, userI
     const [result, setResult] = useState(null);
     const [selected, setSelected] = useState([]);
     const query = active?.query ?? null;
-    const key = query === null ? null : JSON.stringify([userId, query, page]);
+    const queryKey = query === null ? null : JSON.stringify([userId, query]);
+    const key = queryKey === null ? null : JSON.stringify([queryKey, page]);
     const attach = useCallback(node => {
         input.current = node;
         if (typeof forwardedRef === 'function') forwardedRef(node);
@@ -31,13 +32,13 @@ const MentionEditor = forwardRef(function MentionEditor({ value, onChange, userI
                     .order('x_handle').order('id');
                 if (query) request = request.ilike('x_handle', '%' + escaped + '%');
                 const { data, count, error } = await request.range(page * MENTION_PAGE_SIZE, (page + 1) * MENTION_PAGE_SIZE - 1);
-                if (current) setResult({ key, rows: data || [], count: count || 0, error: Boolean(error) });
+                if (current) setResult({ key, queryKey, rows: data || [], count: count || 0, error: Boolean(error) });
             } catch {
-                if (current) setResult({ key, rows: [], count: 0, error: true });
+                if (current) setResult({ key, queryKey, rows: [], count: 0, error: true });
             }
         }, 150);
         return () => { current = false; clearTimeout(timer); };
-    }, [key, query, page, userId]);
+    }, [key, queryKey, query, page, userId]);
 
     const syncScroll = () => {
         if (mirror.current && input.current) {
@@ -71,7 +72,15 @@ const MentionEditor = forwardRef(function MentionEditor({ value, onChange, userI
         onChange(next.text);
     };
     const visible = result?.key === key ? result : null;
-    const pages = Math.max(1, Math.ceil((visible?.count || 0) / MENTION_PAGE_SIZE));
+    // Keep the pagination controls mounted while the next page is fetched.
+    const sameQuery = result?.queryKey === queryKey ? result : null;
+    const pages = Math.max(1, Math.ceil((sameQuery?.count || 0) / MENTION_PAGE_SIZE));
+    const paging = !visible;
+    const preserveEditorFocus = event => {
+        // Touch/pen as well as mouse: don't focus a pagination button or
+        // explicitly refocus the textarea (which could reopen the keyboard).
+        event.preventDefault();
+    };
     const typography = 'block w-full min-h-24 resize-none whitespace-pre-wrap break-words rounded-md border-0 p-0 text-base leading-6 tracking-normal sm:text-lg';
     return (
         <div className="min-w-0 flex-1" onBlur={event => {
@@ -101,10 +110,10 @@ const MentionEditor = forwardRef(function MentionEditor({ value, onChange, userI
                     {person.x_avatar_url ? <img src={person.x_avatar_url} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover"/> : <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary">{person.x_handle[0]}</span>}
                     <span className="min-w-0"><span className="block truncate text-sm font-semibold">{person.x_username || person.x_handle}</span><span className="block truncate text-xs text-muted-foreground">@{person.x_handle}</span></span>
                 </button>)}</div>}
-                {visible && !visible.error && (page > 0 || pages > 1) && <div className="flex items-center justify-between gap-1 border-t border-border p-1 text-xs">
-                    <button type="button" aria-label="Página anterior de usuários" disabled={page === 0} onMouseDown={event=>event.preventDefault()} onClick={()=>setPage(p=>Math.max(0,p-1))} className="rounded p-2 hover:bg-accent disabled:opacity-40"><ChevronLeft className="h-4 w-4"/></button>
+                {sameQuery && (page > 0 || pages > 1) && <div className="flex items-center justify-between gap-1 border-t border-border p-1 text-xs">
+                    <button type="button" aria-label="Página anterior de usuários" aria-disabled={paging || page === 0} onPointerDown={preserveEditorFocus} onMouseDown={preserveEditorFocus} onClick={()=>{ if (!paging && page > 0) setPage(p=>Math.max(0,p-1)); }} className="rounded p-2 hover:bg-accent aria-disabled:opacity-40"><ChevronLeft className="h-4 w-4"/></button>
                     <span aria-live="polite">{page+1} / {pages}</span>
-                    <button type="button" aria-label="Próxima página de usuários" disabled={page+1>=pages} onMouseDown={event=>event.preventDefault()} onClick={()=>setPage(p=>p+1)} className="rounded p-2 hover:bg-accent disabled:opacity-40"><ChevronRight className="h-4 w-4"/></button>
+                    <button type="button" aria-label="Próxima página de usuários" aria-disabled={paging || page+1>=pages} onPointerDown={preserveEditorFocus} onMouseDown={preserveEditorFocus} onClick={()=>{ if (!paging && page+1<pages) setPage(p=>p+1); }} className="rounded p-2 hover:bg-accent aria-disabled:opacity-40"><ChevronRight className="h-4 w-4"/></button>
                 </div>}
             </section>}
         </div>

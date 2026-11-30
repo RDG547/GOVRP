@@ -141,10 +141,10 @@ const MainLayout = ({ children }) => {
   const isLockedPrisonPage =
     isPrisonSentenceActive(user) && location.pathname === '/services/prison';
 
-  if (isEmbeddedPhone()) return <main className="phone-app min-w-0">{(enterpriseSector||enterpriseService)&&<div className="px-4 pt-4"><StateEnterpriseManagement sector={enterpriseSector} serviceKey={enterpriseService}/></div>}{children}</main>;
+  if (isEmbeddedPhone()) return <main className="phone-app min-w-0">{(enterpriseSector||enterpriseService)&&<div className="px-4 pt-4"><StateEnterpriseManagement sector={enterpriseSector} serviceKey={enterpriseService}/></div>}<AdminDevelopmentBanner/>{children}</main>;
 
   if (isAuthCallback || isCitizenOnboarding || isLockedPrisonPage) {
-    return <>{children}</>;
+    return <><AdminDevelopmentBanner/>{children}</>;
   }
 
   return (
@@ -161,7 +161,7 @@ const MainLayout = ({ children }) => {
           className="h-[calc(4.75rem+env(safe-area-inset-bottom))] md:hidden"
         />
       )}
-      <ScrollToTop /><CitizenNeedsHUD /><CitizenPhone />{user?.onboarding_completed&&<WorldMapLink to="/world-map" aria-label="Abrir Mapa Mundial" title="Mapa Mundial" className="fixed bottom-[9.25rem] left-5 z-40 hidden h-12 w-12 items-center justify-center rounded-full border-4 border-background bg-indigo-700 text-white shadow-lg focus-visible:ring-2 focus-visible:ring-ring md:flex"><WorldMapIcon className="h-6 w-6"/></WorldMapLink>}
+      <ScrollToTop><AdminDevelopmentBanner stacked /></ScrollToTop><CitizenNeedsHUD /><CitizenPhone />{user?.onboarding_completed&&<WorldMapLink to="/world-map" aria-label="Abrir Mapa Mundial" title="Mapa Mundial" className="fixed bottom-[9.25rem] left-5 z-40 hidden h-12 w-12 items-center justify-center rounded-full border-4 border-background bg-indigo-700 text-white shadow-lg focus-visible:ring-2 focus-visible:ring-ring md:flex"><WorldMapIcon className="h-6 w-6"/></WorldMapLink>}
     </>
   );
 };
@@ -217,7 +217,7 @@ const AppShell = ({ location, theme, isAuthCallback }) => {
             <InternetSpeedProvider>
             <CitizenOnboardingGate>
             <MainLayout>
-              <ScrollRestoration /><AdminDevelopmentBanner/>
+              <ScrollRestoration />
               {!isAuthCallback && !isCitizenOnboarding && user?.onboarding_completed && <><WelcomeTutorial /><PartyMembershipWelcome /></>}
               <AnimatePresence mode="wait">
                 <Routes location={location} key={routeTransitionKey}>
