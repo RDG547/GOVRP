@@ -94,3 +94,12 @@ func TestDetailedHelpHasRealExplanations(t *testing.T) {
 		t.Fatal("an example in help must use the configured command prefix")
 	}
 }
+
+func TestEconomyHistoryHelp(t *testing.T) {
+ for _, prefix := range []string{"!", "/"} {
+  help := helpMessage(prefix)
+  if !strings.Contains(help,prefix+"economia historico") || !strings.Contains(help,prefix+"economia ANO") {
+   t.Fatal("annual economy commands missing from help")
+  }
+ }
+}

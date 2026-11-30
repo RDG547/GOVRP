@@ -237,7 +237,7 @@ func helpMessage(prefix string) string {
    {name:"vincular",args:"CÓDIGO",description:"Vincule seu WhatsApp à conta GOVRP com o código gerado nas configurações. Envie somente no privado do bot."},
   }},
   {label:"Economia e notícias",icon:"📊",commands:[]helpCommand{
-   {name:"economia",description:"Confira crescimento econômico, inflação, Selic, câmbio e outros indicadores atuais do RP."},
+   {name:"economia",description:"Confira crescimento econômico, inflação, Selic, câmbio e outros indicadores atuais do RP. Use !economia historico ou !economia ANO para consultar o crescimento de janeiro a dezembro e os governantes da época."},
    {name:"noticias",description:"Veja as cinco notícias mais recentes publicadas no portal de notícias do GOVRP."},
   }},
   {label:"Política",icon:"🏛️",commands:[]helpCommand{
@@ -270,7 +270,7 @@ func helpMessage(prefix string) string {
    // The WhatsApp command name is bold, with a blank line separating entries.
    message.WriteString("\n\n*"+prefix+command.name+"*")
    if command.args!="" {message.WriteString(" "+command.args)}
-   message.WriteString(" — "+strings.ReplaceAll(command.description,"!eleicoes 2",prefix+"eleicoes 2"))
+   message.WriteString(" — "+strings.ReplaceAll(strings.ReplaceAll(command.description,"!eleicoes 2",prefix+"eleicoes 2"),"!economia ",prefix+"economia "))
   }
  }
  message.WriteString("\n\n🌐 Acesse a plataforma e participe do GOVRP:\n"+siteURL)
@@ -342,6 +342,13 @@ func (b *Bot) onMessage(evt *events.Message) {
    err=b.api.rpc(ctx,"bot_whatsapp_election_command",map[string]any{
     "p_command":command,"p_number":number,
    },&reply)
+  } else if command=="economia" {
+   selector:=strings.TrimSpace(strings.Join(words[1:]," "))
+   if len(selector)>40 {
+    b.reply(evt.Info.Chat,"Use "+settings.Prefix+"economia, "+settings.Prefix+"economia historico ou "+settings.Prefix+"economia ANO.")
+    return
+   }
+   err=b.api.rpc(ctx,"bot_whatsapp_economy",map[string]any{"p_selector":selector,"p_sender_jid":sender.String()},&reply)
   } else if command=="partidos" {
    err=b.api.rpc(ctx,"bot_whatsapp_parties",map[string]any{},&reply)
   } else if command=="deputados" || command=="senadores" {
