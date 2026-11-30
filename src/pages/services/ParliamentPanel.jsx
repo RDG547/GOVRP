@@ -240,7 +240,7 @@ const VotingChart = ({ votes = [] }) => {
 
 const ParliamentPanel = () => {
   const { user } = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [accessData, setAccessData] = useState({ hasAccess: false, reason: 'Verificando permissões...' });
@@ -264,6 +264,19 @@ const ParliamentPanel = () => {
   const [detailBillId, setDetailBillId] = useState(null);
   const [activeMainTab, setActiveMainTab] = useState(params.get('section')==='appointments'?'appointments':'projects');
   useEffect(()=>{if(params.get('section')==='appointments')setActiveMainTab('appointments');},[params]);
+  const changeMainTab = (tab) => {
+    setActiveMainTab(tab);
+    if (tab !== 'appointments' && params.get('section') === 'appointments') {
+      const next = new URLSearchParams(params);
+      next.delete('section');
+      next.delete('nomination');
+      setParams(next, { replace: true });
+    }
+  };
+  const returnToParliamentTab = (tab) => {
+    changeMainTab(tab);
+    document.getElementById('parliament-panel-tabs')?.scrollIntoView({ block: 'start', behavior: 'auto' });
+  };
   const [partyGuidanceByBill, setPartyGuidanceByBill] = useState({});
   useEffect(() => {
     let active = true;
@@ -1140,8 +1153,8 @@ const ParliamentPanel = () => {
         )}
 
         <div className="mb-4 flex justify-end"><ParliamentResignation houseId={house?.id} member={parliamentMember} hasLeadership={activeLeadershipTerms.some(term => term.member_id === parliamentMember?.id) || /Presidente d[ao]/.test(user?.stored_role || user?.role || '')} onUpdated={() => fetchPanelData({ quiet: true })}/></div>
-        <Tabs value={activeMainTab} onValueChange={setActiveMainTab} className="w-full">
-          <TabsList className="grid h-auto w-full grid-cols-2 items-stretch gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <Tabs value={activeMainTab} onValueChange={changeMainTab} className="w-full">
+          <TabsList id="parliament-panel-tabs" className="grid h-auto w-full scroll-mt-28 grid-cols-2 items-stretch gap-2 sm:grid-cols-3 xl:grid-cols-5">
             <TabsTrigger className="h-full min-h-10 whitespace-normal px-2 py-2 text-center leading-tight" value="projects">
               <ScrollText className="mr-2 h-4 w-4 shrink-0" />Projetos
             </TabsTrigger>
@@ -1174,7 +1187,17 @@ const ParliamentPanel = () => {
           >
             {house?.name?.toLocaleLowerCase('pt-BR').includes('câmara') && <TabsContent value="institutional"><InstitutionalProceedings houseId={house.id} memberId={parliamentMember?.id || parliamentMember?.parliament_member_id}/></TabsContent>}
             <TabsContent value="information"><GovernanceRulesGrid /></TabsContent>
-            <TabsContent value="appointments"><JudicialGovernance /></TabsContent>
+            <TabsContent value="appointments" className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={() => returnToParliamentTab('projects')}>Voltar aos projetos do Parlamento</Button>
+                <Button type="button" variant="outline" onClick={() => returnToParliamentTab('votes')}>Consultar votações</Button>
+              </div>
+              <JudicialGovernance />
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={() => returnToParliamentTab('projects')}>Voltar aos projetos do Parlamento</Button>
+                <Button type="button" variant="outline" onClick={() => returnToParliamentTab('votes')}>Consultar votações</Button>
+              </div>
+            </TabsContent>
             <TabsContent value="projects" className="space-y-6">
               {housePresidencyAuthority?.is_temporary_substitute && (
                 <Alert className="border-amber-500/40">
