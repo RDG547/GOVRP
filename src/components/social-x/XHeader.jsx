@@ -36,7 +36,7 @@ const XHeader = () => {
     const { title, icon, showBackButton } = getHeaderContent();
 
     return (
-        <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl px-4 py-3 border-b border-border flex items-center gap-4">
+        <div className="bg-background px-3 py-3 border-b border-border flex items-center gap-4">
             {showBackButton && (
                 <button onClick={() => navigate(-1)} className="p-2 rounded-full hover:bg-accent">
                     <ArrowLeft className="w-5 h-5 text-foreground" />

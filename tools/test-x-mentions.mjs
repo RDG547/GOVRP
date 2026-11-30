@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {getActiveMention,insertMention,splitMentions,MENTION_PAGE_SIZE} from '../src/lib/xMentions.js';
+assert.equal(MENTION_PAGE_SIZE,5);
+assert.equal(getActiveMention('Olá',3),null);
+assert.deepEqual(getActiveMention('@',1),{query:'',start:0,end:1});
+assert.deepEqual(getActiveMention('Oi @jo.s',8),{query:'jo.s',start:3,end:8});
+assert.equal(getActiveMention('a@b',3),null);
+assert.deepEqual(insertMention('Oi @jo teste',getActiveMention('Oi @jo teste',6),'jo.s'),{text:'Oi @jo.s teste',caret:9});
+assert.deepEqual(insertMention('@joao',getActiveMention('@joao',3),'jose'),{text:'@jose ',caret:6});
+assert.equal(splitMentions('Oi @jo.s',['jo.s']).filter(p=>p.mention)[0].text,'@jo.s');
+assert.equal(splitMentions('Oi @outro',['jo.s']).some(p=>p.mention),false);
+console.log('X mention helpers: OK');

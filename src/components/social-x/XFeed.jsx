@@ -92,7 +92,7 @@ const XFeed = () => {
 
     return (
         <div>
-            <div className="p-4 border-b border-border">
+            <div className="min-w-0 px-3 py-3 sm:p-4 border-b border-border">
                 <Stories />
                 <CreatePostForm ref={postInputRef} onPostCreated={handlePostCreated} />
             </div>

@@ -24,6 +24,7 @@ import React, { useState, useRef } from 'react';
         const phone = usePhoneApp();
         const [isPostModalOpen, setIsPostModalOpen] = useState(false);
         const postInputRef = useRef(null);
+        const modalPostInputRef = useRef(null);
         const [mobileTrends, setMobileTrends] = useState(false);
         const location = useLocation();
 
@@ -47,8 +48,8 @@ import React, { useState, useRef } from 'react';
                                     <XSidebar onPostClick={() => setIsPostModalOpen(true)} />
                                 </header>
                                 
-                                <div className="min-w-0 w-full overflow-x-hidden border-x border-border min-h-screen pb-16 md:pb-0">
-                                    <div className={`md:hidden sticky ${phone?'top-0':'top-20'} bg-background/80 backdrop-blur-sm z-30`}>
+                                <div className="min-w-0 w-full border-border md:border-x min-h-screen pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+                                    <div className="md:hidden relative bg-background">
                                         <XHeader />
                                     </div>
                                     {['/services/x', '/services/x/search'].includes(location.pathname.replace(/\/$/, '')) && <details className="border-b border-border p-3 lg:hidden" onToggle={event => setMobileTrends(event.currentTarget.open)}><summary className="cursor-pointer rounded p-2 font-semibold focus-visible:ring-2 focus-visible:ring-ring">Tendências recentes</summary>{mobileTrends && <TrendsSidebar />}</details>}
@@ -64,12 +65,12 @@ import React, { useState, useRef } from 'react';
                         </div>
                     </div>
                 </div>
-                <div data-x-mobile-navigation className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t border-border z-50">
+                <div data-x-mobile-navigation className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t border-border z-50 pb-[env(safe-area-inset-bottom)]">
                     <XSidebar onPostClick={() => setIsPostModalOpen(true)} />
                 </div>
                 <Dialog open={isPostModalOpen} onOpenChange={setIsPostModalOpen}>
-                    <DialogContent>
-                        <CreatePostForm ref={postInputRef} onPostCreated={() => setIsPostModalOpen(false)} />
+                    <DialogContent className="max-h-[85dvh] w-[calc(100%_-_1.5rem)] overflow-y-auto sm:max-w-lg">
+                        <CreatePostForm ref={modalPostInputRef} onPostCreated={() => setIsPostModalOpen(false)} />
                     </DialogContent>
                 </Dialog>
             </XIdentityProvider>
