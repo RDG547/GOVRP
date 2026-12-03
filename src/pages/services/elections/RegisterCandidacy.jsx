@@ -73,7 +73,7 @@ const isActiveCandidacyRecord = (candidate) =>
   ACTIVE_CANDIDACY_STATUSES.has(candidate?.status) &&
   isElectionStillBlockingCandidacy(candidate?.elections);
 
-const RegisterCandidacy = ({ onFinished }) => {
+const RegisterCandidacy = ({ onFinished, initialElectionId = '' }) => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [elections, setElections] = useState([]);
@@ -94,7 +94,7 @@ const RegisterCandidacy = ({ onFinished }) => {
     resolver: zodResolver(candidacySchema),
     defaultValues: {
       electoral_number: '',
-      election_id: '',
+      election_id: initialElectionId,
       party_id: null,
       vice_candidate_id: null,
       political_name: user?.full_name || '',
@@ -167,6 +167,7 @@ const RegisterCandidacy = ({ onFinished }) => {
             .from('elections')
             .select('id, name, election_type_id, election_types(name, requires_vice_candidate, voting_system)')
             .eq('status', 'Candidacy')
+            .is('archived_at', null)
             .order('voting_start_date', { ascending: true }),
           supabase.from('political_parties').select('id, name, electoral_number, is_active, status'),
           user?.id
@@ -254,6 +255,7 @@ const RegisterCandidacy = ({ onFinished }) => {
         .from('elections')
         .select('id, name, election_type_id, election_types(name, requires_vice_candidate, voting_system)')
         .eq('status', 'Candidacy')
+            .is('archived_at', null)
         .order('voting_start_date', { ascending: true });
 
       if (electionsError) {
@@ -559,7 +561,7 @@ const RegisterCandidacy = ({ onFinished }) => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Eleição</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione a eleição" />

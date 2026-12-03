@@ -313,6 +313,8 @@ const Elections = () => {
     const [executiveState, setExecutiveState] = useState(null);
     const [selectedElection, setSelectedElection] = useState('all');
     const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+    const [initialElectionId, setInitialElectionId] = useState('');
+    const openRegistration = (electionId = '') => { setInitialElectionId(electionId); setIsRegisterOpen(true); };
     const [isTrackOpen, setIsTrackOpen] = useState(false);
     const [userVotes, setUserVotes] = useState({});
 
@@ -366,7 +368,7 @@ const Elections = () => {
         {
             value: "candidato", label: "Candidato", icon: ClipboardSignature,
             services: [
-                { title: ['Presidente','Deputado','Senador'].some((role)=>[user?.role,...(user?.effective_roles||[])].includes(role)) ? 'Candidatar-se / Reeleição' : 'Registrar Candidatura', description: 'Candidate-se a um cargo eletivo ou tente a reeleição, quando permitida pelas regras constitucionais.', icon: ClipboardSignature, onAction: () => setIsRegisterOpen(true) },
+                { title: ['Presidente','Deputado','Senador'].some((role)=>[user?.role,...(user?.effective_roles||[])].includes(role)) ? 'Candidatar-se / Reeleição' : 'Registrar Candidatura', description: 'Candidate-se a um cargo eletivo ou tente a reeleição, quando permitida pelas regras constitucionais.', icon: ClipboardSignature, onAction: () => openRegistration() },
                 { title: 'Acompanhar Situação', description: 'Verifique o status de seus registros de candidatura.', icon: CheckSquare, onAction: () => setIsTrackOpen(true) },
             ]
         },
@@ -378,7 +380,11 @@ const Elections = () => {
         }
     ];
 
-    const currentElections = elections.filter(election => isCurrentElection(election));
+    const officeOrder = { Presidente: 0, Senador: 1, Deputado: 2 };
+    const currentElections = elections.filter(election => isCurrentElection(election)).sort((a,b) =>
+        (officeOrder[a.election_types?.name] ?? 3) - (officeOrder[b.election_types?.name] ?? 3) ||
+        a.voting_start_date.localeCompare(b.voting_start_date) || a.id.localeCompare(b.id)
+    );
     const displayedElections = elections;
     useEffect(() => {
         if (selectedElection !== 'all' && !displayedElections.some(election => election.id === selectedElection)) setSelectedElection('all');
@@ -403,6 +409,21 @@ const Elections = () => {
                 />
 
 
+                {currentElections.length > 0 && <section aria-label="Eleições em andamento" className="mb-6 space-y-3">
+                    <h2 className="flex items-center gap-2 text-xl font-semibold"><Vote className="h-5 w-5 text-teal-400"/> Eleições em andamento</h2>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {currentElections.map(election => {
+                            const phase = getStatus(election);
+                            return <article key={election.id} className="min-w-0 space-y-3 rounded-xl border bg-card p-4">
+                                <h3 className="break-words font-semibold">{election.name}</h3>
+                                <p className="text-sm font-medium text-teal-400">{phase === 'Candidacy' ? 'Candidaturas abertas' : phase === 'Voting' ? 'Votação aberta' : 'Aguardando votação'}</p>
+                                <div className="space-y-1 text-xs text-muted-foreground"><p>Inscrições até {formatDateTimeBR(election.candidacy_end_date)}</p><p>Votação: {formatDateTimeBR(election.voting_start_date)} a {formatDateTimeBR(election.voting_end_date)}</p></div>
+                                {phase === 'Candidacy' && <Button className="w-full" variant="outline" onClick={() => openRegistration(election.id)}>Registrar candidatura</Button>}
+                                {phase === 'Voting' && <Button className="w-full" variant="outline" onClick={() => setActiveDisplay('vote')}>Abrir urna</Button>}
+                            </article>;
+                        })}
+                    </div>
+                </section>}
                 <Tabs defaultValue="cidadao" className="w-full">
                     <TabsList className={`grid w-full h-auto ${(['Admin','Presidente do Portal Eleitoral'].includes(user?.role)||user?.electoral_judge||(user?.is_platform_admin&&user.admin_development?.mode==='total')) ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'}`}>
                         {serviceSections.map((section) => (
@@ -511,7 +532,7 @@ const Elections = () => {
                         <DialogDescription>Preencha o formulário para registrar sua candidatura.</DialogDescription>
                     </DialogHeader>
                     <div className="overflow-y-auto max-h-[90vh] p-6 pr-4 custom-scrollbar">
-                        <RegisterCandidacy onFinished={() => setIsRegisterOpen(false)} />
+                        <RegisterCandidacy initialElectionId={initialElectionId} onFinished={() => setIsRegisterOpen(false)} />
                     </div>
                 </DialogContent>
             </Dialog>

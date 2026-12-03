@@ -31,7 +31,6 @@ const PARLIAMENT_HOUSE_IDS = {
 };
 const EXECUTIVE_GOVERNANCE_SETTINGS_KEY = 'executive_governance';
 const ELECTION_OFFICE_SYNC_SETTINGS_KEY = 'election_office_sync';
-const AUTOMATIC_ELECTIONS_SETTINGS_KEY = 'automatic_elections';
 const ACTIVE_CANDIDACY_STATUSES = ['Pendente', 'Approved'];
 const ACTIVE_ELECTION_STATUSES_FOR_CANDIDACY = new Set(['scheduled', 'candidacy', 'voting']);
 const VICE_CANDIDACY_INVITATION_TYPE = 'vice_candidacy_invitation';
@@ -725,58 +724,6 @@ const addOneMonth = (dateValue) => {
   return date.toISOString();
 };
 
-const getElectionStatusByDates = ({
-  candidacy_start_date,
-  candidacy_end_date,
-  voting_start_date,
-  voting_end_date,
-}) => {
-  const now = Date.now();
-
-  if (voting_end_date && now >= new Date(voting_end_date).getTime()) {
-    return 'Finished';
-  }
-
-  if (voting_start_date && now >= new Date(voting_start_date).getTime()) {
-    return 'Voting';
-  }
-
-  if (candidacy_start_date && candidacy_end_date) {
-    const candidacyStart = new Date(candidacy_start_date).getTime();
-    const candidacyEnd = new Date(candidacy_end_date).getTime();
-
-    if (now >= candidacyStart && now <= candidacyEnd) {
-      return 'Candidacy';
-    }
-  }
-
-  return 'Scheduled';
-};
-
-const parseElectionSequence = (name = '') => {
-  const match = trimString(name).match(/^(\d+)[ªº]?\s+(.+)$/i);
-
-  if (!match) {
-    return {
-      sequence: 1,
-      suffix: trimString(name) || 'Eleição',
-    };
-  }
-
-  return {
-    sequence: Number(match[1]) || 1,
-    suffix: trimString(match[2]) || 'Eleição',
-  };
-};
-
-const formatElectionSequenceName = (name = '', nextSequence = 1) => {
-  const parsed = parseElectionSequence(name);
-  return `${nextSequence}ª ${parsed.suffix}`;
-};
-
-const incrementElectionDescription = (description = '', nextSequence = 1) =>
-  trimString(description).replace(/^(\d+)[ªº]/, `${nextSequence}ª`);
-
 const isTermActive = (termEndAt) => {
   if (!termEndAt) {
     return false;
@@ -1124,149 +1071,12 @@ const persistElectionOfficeState = async (supabase, payload) => {
   }
 };
 
-const fetchAutomaticElectionSettings = async (supabase) => {
-  const { data, error } = await supabase
-    .from('system_settings')
-    .select('value')
-    .eq('key', AUTOMATIC_ELECTIONS_SETTINGS_KEY)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data?.value && typeof data.value === 'object' ? data.value : { plans: {} };
-};
-
-const persistAutomaticElectionSettings = async (supabase, value) => {
-  const { error } = await supabase
-    .from('system_settings')
-    .upsert(
-      {
-        key: AUTOMATIC_ELECTIONS_SETTINGS_KEY,
-        value,
-        description: 'Agenda eleições automáticas recorrentes.',
-      },
-      {
-        onConflict: 'key',
-      }
-    );
-
-  if (error) {
-    throw error;
-  }
-};
-
+// The daily database scheduler and this legacy synchronization endpoint use
+// the same transaction-locked recurrence routine.
 const ensureAutomaticRecurringElections = async (supabase) => {
-  const settings = await fetchAutomaticElectionSettings(supabase);
-  const plans = settings?.plans && typeof settings.plans === 'object' ? settings.plans : {};
-  const now = Date.now();
-  const createdElectionIds = [];
-  let hasChanges = false;
-
-  for (const [planId, rawPlan] of Object.entries(plans)) {
-    const plan = rawPlan && typeof rawPlan === 'object' ? rawPlan : {};
-
-    if (plan.enabled === false) {
-      continue;
-    }
-
-    const lastElectionId = plan.last_election_id || plan.root_election_id || planId;
-    if (!lastElectionId) {
-      continue;
-    }
-
-    const { data: lastElection, error: lastElectionError } = await supabase
-      .from('elections')
-      .select('id, name, description, election_type_id, seats_available, candidacy_start_date, candidacy_end_date, voting_start_date, voting_end_date')
-      .eq('id', lastElectionId)
-      .maybeSingle();
-
-    if (lastElectionError) {
-      throw lastElectionError;
-    }
-
-    if (!lastElection?.id || !lastElection.voting_end_date) {
-      continue;
-    }
-
-    if (now < new Date(lastElection.voting_end_date).getTime()) {
-      continue;
-    }
-
-    const nextDates = {
-      candidacy_start_date: addOneMonth(lastElection.candidacy_start_date),
-      candidacy_end_date: addOneMonth(lastElection.candidacy_end_date),
-      voting_start_date: addOneMonth(lastElection.voting_start_date),
-      voting_end_date: addOneMonth(lastElection.voting_end_date),
-    };
-
-    const { data: existingNextElection, error: existingNextElectionError } = await supabase
-      .from('elections')
-      .select('id, name')
-      .eq('election_type_id', lastElection.election_type_id)
-      .eq('candidacy_start_date', nextDates.candidacy_start_date)
-      .eq('voting_start_date', nextDates.voting_start_date)
-      .maybeSingle();
-
-    if (existingNextElectionError) {
-      throw existingNextElectionError;
-    }
-
-    const currentSequence = Number(plan.sequence || parseElectionSequence(lastElection.name).sequence || 1);
-    const nextSequence = currentSequence + 1;
-
-    if (existingNextElection?.id) {
-      plans[planId] = {
-        ...plan,
-        last_election_id: existingNextElection.id,
-        sequence: nextSequence,
-        updated_at: new Date().toISOString(),
-      };
-      hasChanges = true;
-      continue;
-    }
-
-    const nextElectionPayload = {
-      name: formatElectionSequenceName(lastElection.name, nextSequence),
-      description: incrementElectionDescription(lastElection.description || '', nextSequence),
-      election_type_id: lastElection.election_type_id,
-      seats_available: lastElection.seats_available ?? null,
-      ...nextDates,
-      status: getElectionStatusByDates(nextDates),
-    };
-
-    const { data: newElection, error: createElectionError } = await supabase
-      .from('elections')
-      .insert(nextElectionPayload)
-      .select('id')
-      .single();
-
-    if (createElectionError) {
-      throw createElectionError;
-    }
-
-    createdElectionIds.push(newElection.id);
-    plans[planId] = {
-      ...plan,
-      root_election_id: plan.root_election_id || planId,
-      last_election_id: newElection.id,
-      sequence: nextSequence,
-      generated_election_ids: dedupe([...(plan.generated_election_ids || []), newElection.id]),
-      updated_at: new Date().toISOString(),
-    };
-    hasChanges = true;
-  }
-
-  if (hasChanges) {
-    await persistAutomaticElectionSettings(supabase, {
-      ...settings,
-      plans,
-      updated_at: new Date().toISOString(),
-    });
-  }
-
-  return createdElectionIds;
+  const { data, error } = await supabase.rpc('ensure_monthly_recurring_elections');
+  if (error) throw error;
+  return data || [];
 };
 
 const resolveParliamentHouseId = async (supabase, officeRole) => {
