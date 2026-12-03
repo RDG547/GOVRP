@@ -428,6 +428,7 @@ const InteractiveGlobe = () => {
     <div
       className="group relative isolate h-full w-full overflow-hidden rounded-3xl border border-blue-400/20 bg-[#020611] shadow-[0_28px_90px_rgba(25,80,220,0.24)]"
       aria-label="Globo interativo com territórios de países"
+      data-seo-skip=""
     >
       <div
         className="pointer-events-none absolute inset-0 opacity-80"

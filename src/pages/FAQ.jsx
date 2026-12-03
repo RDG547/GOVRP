@@ -102,6 +102,7 @@ const FAQ = () => {
               {categories.map(cat => (
                 <Button key={cat.id} variant={activeCategory === cat.id ? "default" : "outline"}
                   onClick={() => setActiveCategory(cat.id)}
+                  data-seo-tab={cat.id}
                   className={cn("border-white/20 text-white", activeCategory === cat.id && "bg-gradient-to-r from-blue-600 to-purple-600 border-transparent")}
                 >
                   <cat.icon className="w-4 h-4 mr-2" />
@@ -121,7 +122,7 @@ const FAQ = () => {
             </motion.div>
           </div>
 
-          <Accordion type="single" collapsible className="w-full space-y-4">
+          <Accordion type="single" collapsible className="w-full space-y-4" data-seo-tab-panel="">
             <AnimatePresence>
             {filteredFaq.map((item, index) => (
                <motion.div
