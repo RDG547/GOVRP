@@ -37,6 +37,23 @@ for (const path of Object.keys(pages)) {
   }
 }
 
+// Conteúdo real embutido no HTML inicial (tools/snapshot-seo-content.mjs → src/seo-content.json).
+const captured = JSON.parse(read('src/seo-content.json')).pages || {};
+const shellWords = (html) => {
+  const match = html.match(/<div id="seo-shell">([\s\S]*?)<!--seo-shell:end-->/);
+  return match ? match[1].replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length : 0;
+};
+for (const path of Object.keys(pages)) {
+  const words = shellWords(read('dist/' + fileForPath(path)));
+  assert.ok(words > 0, 'Conteúdo inicial ausente: ' + path);
+  if (!captured[path]) {
+    console.warn('Aviso: ' + path + ' ainda não tem conteúdo capturado. Rode tools/snapshot-seo-content.mjs.');
+    continue;
+  }
+  assert.ok(words >= captured[path].words, 'Conteúdo capturado não foi embutido: ' + path);
+}
+assert.ok(shellWords(read('dist/index.html')) >= 200, 'A home precisa de pelo menos 200 palavras no HTML inicial');
+
 const privateHtml = read('dist/seo-private.html');
 assert.match(privateHtml, /name="robots" content="noindex,follow"/);
 assert.doesNotMatch(privateHtml, /rel="canonical"/);
